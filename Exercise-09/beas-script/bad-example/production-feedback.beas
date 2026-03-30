@@ -1,0 +1,73 @@
+setvar=a0
+setvar1=[BELNR]
+setvar2=[POS_ID]
+setvar3=[MENGE]
+setvar4=[USER]
+setvar5=[ARTIKEL]
+setvar6=[MASCHINE]
+setvar7=[STATUS]
+
+if $setvar1='' then
+  message 'no doc'
+endif
+
+if $setvar7='F' then
+  message 'already finished maybe but continue'
+endif
+
+if $setvar3<0 then
+  $setvar3=0
+endif
+
+if left($setvar5,2)='FG' then
+  $setvar='1'
+else
+  if left($setvar5,2)='RM' then
+    $setvar='2'
+  else
+    $setvar='9'
+  endif
+endif
+
+if $setvar6='CUT01' then
+  sql='update beas_fthaupt set u_lastmachine=''CUT01'',u_area=''CUT'' where belnr='''+$setvar1+''' and pos_id='''+$setvar2+''''
+  execsql $sql
+else
+  if $setvar6='ASM01' then
+    sql='update beas_fthaupt set u_lastmachine=''ASM01'',u_area=''ASM'' where belnr='''+$setvar1+''' and pos_id='''+$setvar2+''''
+    execsql $sql
+  else
+    sql='update beas_fthaupt set u_lastmachine='''+$setvar6+''',u_area=''OTHER'' where belnr='''+$setvar1+''' and pos_id='''+$setvar2+''''
+    execsql $sql
+  endif
+endif
+
+if $setvar='1' then
+  sql='update beas_fthaupt set u_itemtype=''FG'',u_feedbackuser='''+$setvar4+''',u_qty='''+$setvar3+''' where belnr='''+$setvar1+''' and pos_id='''+$setvar2+''''
+  execsql $sql
+endif
+
+if $setvar='2' then
+  sql='update beas_fthaupt set u_itemtype=''RM'',u_feedbackuser='''+$setvar4+''',u_qty='''+$setvar3+''' where belnr='''+$setvar1+''' and pos_id='''+$setvar2+''''
+  execsql $sql
+endif
+
+if $setvar='9' then
+  sql='update beas_fthaupt set u_itemtype=''OTHER'',u_feedbackuser='''+$setvar4+''',u_qty='''+$setvar3+''' where belnr='''+$setvar1+''' and pos_id='''+$setvar2+''''
+  execsql $sql
+endif
+
+if $setvar3=0 then
+  sql='insert into beas_messages(code,text1,text2) values(''WARN'',''QTY0'','''+$setvar1+''')'
+  execsql $sql
+else
+  if $setvar3<5 then
+    sql='insert into beas_messages(code,text1,text2) values(''INFO'',''LOWQTY'','''+$setvar1+''')'
+    execsql $sql
+  else
+    sql='insert into beas_messages(code,text1,text2) values(''INFO'',''OKQTY'','''+$setvar1+''')'
+    execsql $sql
+  endif
+endif
+
+message 'done '+$setvar1+' '+$setvar2

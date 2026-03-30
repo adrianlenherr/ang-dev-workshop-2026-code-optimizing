@@ -1,0 +1,14 @@
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+bin/
+obj/
+dist/
+build/
+node_modules/
+*.log
+*.tmp
+*.user
+*.suo
+*.cache

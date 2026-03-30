@@ -1,0 +1,60 @@
+setvar_order_number=[BELNR]
+setvar_operation_position=[POS_ID]
+setvar_reported_quantity=[MENGE]
+setvar_feedback_user=[USER]
+setvar_item_code=[ARTIKEL]
+setvar_machine_code=[MASCHINE]
+setvar_feedback_status=[STATUS]
+
+setvar_item_type='OTHER'
+setvar_machine_area='OTHER'
+
+if $setvar_order_number='' then
+  message 'missing production order number'
+endif
+
+if $setvar_reported_quantity<0 then
+  $setvar_reported_quantity=0
+endif
+
+if left($setvar_item_code,2)='FG' then
+  $setvar_item_type='FG'
+endif
+
+if left($setvar_item_code,2)='RM' then
+  $setvar_item_type='RM'
+endif
+
+if $setvar_machine_code='CUT01' then
+  $setvar_machine_area='CUT'
+endif
+
+if $setvar_machine_code='ASM01' then
+  $setvar_machine_area='ASM'
+endif
+
+sql='update beas_fthaupt set '
+sql=$sql+'u_lastmachine='''+$setvar_machine_code+''','
+sql=$sql+'u_area='''+$setvar_machine_area+''','
+sql=$sql+'u_itemtype='''+$setvar_item_type+''','
+sql=$sql+'u_feedbackuser='''+$setvar_feedback_user+''','
+sql=$sql+'u_qty='''+$setvar_reported_quantity+''' '
+sql=$sql+'where belnr='''+$setvar_order_number+''' and pos_id='''+$setvar_operation_position+''''
+execsql $sql
+
+if $setvar_reported_quantity=0 then
+  sql='insert into beas_messages(code,text1,text2) values(''WARN'',''QTY0'','''+$setvar_order_number+''')'
+  execsql $sql
+endif
+
+if $setvar_reported_quantity>0 and $setvar_reported_quantity<5 then
+  sql='insert into beas_messages(code,text1,text2) values(''INFO'',''LOWQTY'','''+$setvar_order_number+''')'
+  execsql $sql
+endif
+
+if $setvar_reported_quantity>=5 then
+  sql='insert into beas_messages(code,text1,text2) values(''INFO'',''OKQTY'','''+$setvar_order_number+''')'
+  execsql $sql
+endif
+
+message 'feedback updated for '+$setvar_order_number+' '+$setvar_operation_position

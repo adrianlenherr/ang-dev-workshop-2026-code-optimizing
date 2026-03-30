@@ -1,0 +1,57 @@
+setvar_order_number=[BELNR]
+setvar_operation_position=[POS_ID]
+setvar_material_code=[MATCODE]
+setvar_consumed_quantity=[MENGE]
+setvar_reported_minutes=[ZEIT]
+setvar_status_code=[STAT]
+setvar_user_code=[USR]
+setvar_warehouse_code=[LAGER]
+setvar_target_state='UNK'
+
+if $setvar_order_number='' then
+  message 'missing production order number'
+endif
+
+if $setvar_status_code='N' then
+  $setvar_target_state='NEW'
+endif
+
+if $setvar_status_code='R' then
+  $setvar_target_state='RUN'
+endif
+
+if $setvar_status_code='F' then
+  $setvar_target_state='FIN'
+endif
+
+sql='update beas_ftpos set u_state='''+$setvar_target_state+''' where belnr='''+$setvar_order_number+''' and pos_id='''+$setvar_operation_position+''''
+execsql $sql
+
+if $setvar_consumed_quantity<0 then
+  $setvar_consumed_quantity=0
+endif
+
+if $setvar_reported_minutes<0 then
+  $setvar_reported_minutes=0
+endif
+
+sql='insert into beas_consumption(belnr,pos_id,matcode,qty,whs,usr1) values('
+sql=$sql+''''+$setvar_order_number+''','
+sql=$sql+''''+$setvar_operation_position+''','
+sql=$sql+''''+$setvar_material_code+''','
+sql=$sql+''''+$setvar_consumed_quantity+''','
+sql=$sql+''''+$setvar_warehouse_code+''','
+sql=$sql+''''+$setvar_user_code+''')'
+execsql $sql
+
+if $setvar_reported_minutes>120 then
+  sql='insert into beas_messages(code,text1,text2) values(''WARN'',''LONGTIME'','''+$setvar_order_number+''')'
+  execsql $sql
+endif
+
+if $setvar_reported_minutes>0 and $setvar_reported_minutes<=120 then
+  sql='insert into beas_messages(code,text1,text2) values(''INFO'',''TIMEOK'','''+$setvar_order_number+''')'
+  execsql $sql
+endif
+
+message 'consumption updated for '+$setvar_material_code

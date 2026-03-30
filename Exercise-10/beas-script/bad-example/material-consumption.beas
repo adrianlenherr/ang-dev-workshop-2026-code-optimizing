@@ -1,0 +1,63 @@
+setv1=[BELNR]
+setv2=[POS_ID]
+setv3=[MATCODE]
+setv4=[MENGE]
+setv5=[ZEIT]
+setv6=[STAT]
+setv7=[USR]
+setv8=[LAGER]
+
+if $setv1='' then
+  message 'x'
+endif
+
+if $setv6='N' then
+  sql='update beas_ftpos set u_state=''NEW'' where belnr='''+$setv1+''' and pos_id='''+$setv2+''''
+  execsql $sql
+else
+  if $setv6='R' then
+    sql='update beas_ftpos set u_state=''RUN'' where belnr='''+$setv1+''' and pos_id='''+$setv2+''''
+    execsql $sql
+  else
+    if $setv6='F' then
+      sql='update beas_ftpos set u_state=''FIN'' where belnr='''+$setv1+''' and pos_id='''+$setv2+''''
+      execsql $sql
+    else
+      sql='update beas_ftpos set u_state=''UNK'' where belnr='''+$setv1+''' and pos_id='''+$setv2+''''
+      execsql $sql
+    endif
+  endif
+endif
+
+if $setv4<0 then
+  $setv4=0
+endif
+
+if $setv5<0 then
+  $setv5=0
+endif
+
+if $setv8='01' then
+  sql='insert into beas_consumption(belnr,pos_id,matcode,qty,whs,usr1) values('''+$setv1+''','''+$setv2+''','''+$setv3+''','''+$setv4+''',''01'','''+$setv7+''')'
+  execsql $sql
+else
+  if $setv8='02' then
+    sql='insert into beas_consumption(belnr,pos_id,matcode,qty,whs,usr1) values('''+$setv1+''','''+$setv2+''','''+$setv3+''','''+$setv4+''',''02'','''+$setv7+''')'
+    execsql $sql
+  else
+    sql='insert into beas_consumption(belnr,pos_id,matcode,qty,whs,usr1) values('''+$setv1+''','''+$setv2+''','''+$setv3+''','''+$setv4+''','''+$setv8+''','''+$setv7+''')'
+    execsql $sql
+  endif
+endif
+
+if $setv5>120 then
+  sql='insert into beas_messages(code,text1,text2) values(''WARN'',''LONGTIME'','''+$setv1+''')'
+  execsql $sql
+else
+  if $setv5>0 then
+    sql='insert into beas_messages(code,text1,text2) values(''INFO'',''TIMEOK'','''+$setv1+''')'
+    execsql $sql
+  endif
+endif
+
+message 'ok '+$setv3
